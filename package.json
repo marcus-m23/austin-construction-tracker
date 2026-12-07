@@ -1,0 +1,10 @@
+{
+  "name": "austin-construction-tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "refresh": "node scripts/refresh.mjs",
+    "dev": "npx --yes serve public"
+  },
+  "engines": { "node": ">=18" }
+}

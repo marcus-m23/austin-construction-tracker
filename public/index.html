@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f3ef">
+<title>Austin Construction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{--bg:#f4f3ef;--surface:#fff;--ink:#1e2a30;--muted:#6b7478;--line:#e4e2dc;--accent:#2f5d50;--r:18px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+#map{position:fixed;inset:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+.pin{width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 1px 3px rgb(30 42 48/.12);transition:transform .15s,background .15s}
+.pin svg{width:18px;height:18px;stroke:var(--accent)}
+.pin:hover{transform:scale(1.08)}
+.pin.on{background:var(--accent);border-color:var(--accent)}
+.pin.on svg{stroke:#fff}
+.pin.early{border:1.5px dashed var(--accent)}
+.pin.early.on{border-style:solid}
+svg.i{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+.fab{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:3;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 2px 8px rgb(30 42 48/.08)}
+.fab svg{width:20px;height:20px;stroke:var(--ink)}
+.fab.dot::after{content:"";position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+.panel{position:fixed;top:calc(68px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:3;width:220px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px;box-shadow:0 8px 24px rgb(30 42 48/.08)}
+.cat{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;text-align:left}
+.cat:hover{background:var(--bg)}
+.cat svg{width:18px;height:18px;stroke:var(--accent);flex:none}
+.cat span{flex:1}
+.cat i{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center}
+.cat[aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}
+.cat[aria-pressed=true] i::after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
+.cat[aria-pressed=false]{color:var(--muted)}
+.cat[aria-pressed=false] svg{stroke:var(--muted)}
+
+.card{position:fixed;z-index:2;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 8px 24px rgb(30 42 48/.08);display:grid;grid-template-columns:44px 1fr;gap:4px 14px;text-align:left;animation:up .2s ease-out}
+.card .ic{grid-row:span 2;width:44px;height:44px;border-radius:14px;background:var(--bg);display:grid;place-items:center}
+.card .ic svg{width:22px;height:22px;stroke:var(--accent)}
+.card h1{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.card p{color:var(--muted);font-size:14px}
+.card .more{grid-column:1/-1;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink);font-size:14px;line-height:1.5}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.card{animation:none}.pin{transition:none}}
+.maplibregl-ctrl-attrib{font-size:11px;border-radius:10px 0 0 0;background:rgb(255 255 255/.7)!important}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button class="fab" id="fab" aria-label="Filter categories" aria-expanded="false">
+  <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+</button>
+<div class="panel" id="panel" hidden></div>
+<button class="card" id="card" hidden></button>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const ICONS = {
+  residential: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M11 21v-3h2v3"/>',
+  office: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
+  retail: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  restaurant: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/>',
+  hotel: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.6"/>',
+  "mixed-use": '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5"/>',
+  civic: '<path d="M3 9l9-5 9 5M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18"/>',
+  other: '<path d="M5 21V4h12M5 7h14M15 7v5M13 12h4M3 21h6"/>',
+  early: '<path d="M4 20V6M20 20V6M4 9h16M4 15h16M9 9l-5 6M15 9l-6 6M20 9l-5 6"/>',
+};
+const NAMES = { residential:"Residential", office:"Office", retail:"Retail", restaurant:"Restaurant", hotel:"Hotel", "mixed-use":"Mixed-use", civic:"Civic", other:"Other", early:"Early stage" };
+const svg = (c) => `<svg class="i" viewBox="0 0 24 24">${ICONS[c] || ICONS.other}</svg>`;
+
+const STAGE = {
+  building: "Issued",
+  "site-plan-approved": "Site plan approved",
+  "site-plan-review": "Site plan filed",
+  cleared: "Demolition permit",
+};
+const fmt = (d, stage) => {
+  const [y, m, day] = (d || "").split("-").map(Number);
+  if (!y) return "";
+  return `${STAGE[stage] || STAGE.building} ` + new Date(y, m - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
+const map = new maplibregl.Map({
+  container: "map",
+  style: "https://tiles.openfreemap.org/styles/positron",
+  center: [-97.7429, 30.2682],
+  zoom: 13.2,
+  attributionControl: { compact: true },
+});
+
+const fab = document.getElementById("fab");
+const panel = document.getElementById("panel");
+const card = document.getElementById("card");
+const hidden = new Set();
+let markers = [], selected = null;
+
+function select(m) {
+  if (selected) selected.el.classList.remove("on");
+  selected = m;
+  if (!m) { card.hidden = true; return; }
+  m.el.classList.add("on");
+  const p = m.props;
+  card.innerHTML = `<div class="ic">${svg(p.category)}</div><h1></h1><p></p>`;
+  card.querySelector("h1").textContent = p.title;
+  card.querySelector("p").textContent = fmt(p.issued, p.stage);
+  card.hidden = false;
+}
+
+card.addEventListener("click", () => {
+  if (!selected) return;
+  const open = card.querySelector(".more");
+  if (open) { open.remove(); return; }
+  const d = document.createElement("div");
+  d.className = "more";
+  d.textContent = selected.props.description || selected.props.address;
+  card.append(d);
+});
+
+function applyFilter() {
+  for (const m of markers) m.el.style.display = hidden.has(m.props.category) ? "none" : "";
+  if (selected && hidden.has(selected.props.category)) select(null);
+  fab.classList.toggle("dot", hidden.size > 0);
+}
+
+function buildPanel(cats) {
+  panel.innerHTML = "";
+  for (const c of cats) {
+    const b = document.createElement("button");
+    b.className = "cat";
+    b.setAttribute("aria-pressed", "true");
+    b.innerHTML = `${svg(c)}<span></span><i></i>`;
+    b.querySelector("span").textContent = NAMES[c] || c;
+    b.onclick = () => {
+      hidden.has(c) ? hidden.delete(c) : hidden.add(c);
+      b.setAttribute("aria-pressed", String(!hidden.has(c)));
+      applyFilter();
+    };
+    panel.append(b);
+  }
+}
+
+fab.onclick = (e) => {
+  e.stopPropagation();
+  panel.hidden = !panel.hidden;
+  fab.setAttribute("aria-expanded", String(!panel.hidden));
+};
+map.on("click", () => { panel.hidden = true; select(null); });
+
+fetch("projects.geojson", { cache: "no-cache" })
+  .then((r) => r.json())
+  .then((data) => {
+    const order = Object.keys(NAMES);
+    const cats = [...new Set(data.features.map((f) => f.properties.category))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    buildPanel(cats);
+    for (const f of data.features) {
+      const el = document.createElement("button");
+      el.className = f.properties.category === "early" ? "pin early" : "pin";
+      el.setAttribute("aria-label", f.properties.title);
+      el.innerHTML = svg(f.properties.category);
+      const m = { el, props: f.properties };
+      el.addEventListener("click", (e) => { e.stopPropagation(); panel.hidden = true; select(m); });
+      m.marker = new maplibregl.Marker({ element: el }).setLngLat(f.geometry.coordinates).addTo(map);
+      el.setAttribute("aria-label", f.properties.title);
+      markers.push(m);
+    }
+    if (data.features.length) {
+      const b = new maplibregl.LngLatBounds();
+      for (const f of data.features) b.extend(f.geometry.coordinates);
+      map.fitBounds(b, { padding: 60, maxZoom: 15, duration: 0 });
+    }
+  })
+  .catch((e) => console.error("Could not load projects.geojson", e));
+}
+</script>
+</body>
+</html>
