@@ -103,6 +103,12 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true },
 });
 
+// Base map stays greyscale except water (blue) and green spaces (green).
+map.on("load", () => {
+  const paint = { water: ["fill-color", "#a9c9e8"], waterway: ["line-color", "#a9c9e8"], park: ["fill-color", "#cde3c2"], landcover_wood: ["fill-color", "#cde3c2"] };
+  for (const [id, [prop, color]] of Object.entries(paint)) if (map.getLayer(id)) map.setPaintProperty(id, prop, color);
+});
+
 const fab = document.getElementById("fab");
 const panel = document.getElementById("panel");
 const card = document.getElementById("card");
