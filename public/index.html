@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-:root{--bg:#f9f6f2;--surface:#fff;--ink:#22254e;--muted:#424357;--line:#d5d6e2;--tint:#eeeef2;--accent:#22254e;--action:#008741;--r:18px}
+:root{--bg:#f9f6f2;--surface:#fff;--ink:#22254e;--muted:#424357;--line:#d5d6e2;--tint:#eeeef2;--accent:#22254e;--action:#008741;--glow:#e87722;--r:18px}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -29,20 +29,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pin.early.on{border-style:solid}
 svg.i{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
-.fab{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:3;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 2px 8px rgb(34 37 78/.08)}
-.fab svg{width:20px;height:20px;stroke:var(--ink)}
-.fab.dot::after{content:"";position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--action)}
-
-.panel{position:fixed;top:calc(68px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:3;width:220px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px;box-shadow:0 8px 24px rgb(34 37 78/.08)}
-.cat{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;text-align:left}
-.cat:hover{background:var(--tint)}
-.cat svg{width:18px;height:18px;stroke:var(--accent);flex:none}
-.cat span{flex:1}
-.cat i{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center}
-.cat[aria-pressed=true] i{background:var(--action);border-color:var(--action)}
-.cat[aria-pressed=true] i::after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
-.cat[aria-pressed=false]{color:var(--muted)}
-.cat[aria-pressed=false] svg{stroke:var(--muted)}
+.bar{position:fixed;z-index:3;top:calc(16px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));max-width:calc(100vw - 32px);display:flex;gap:6px;overflow-x:auto;padding:4px;margin:-4px;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.tog{flex:none;width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 1px 3px rgb(34 37 78/.10);transition:box-shadow .15s,border-color .15s,background .15s}
+.tog svg{width:18px;height:18px;stroke:var(--muted);opacity:.55;transition:opacity .15s}
+.tog[aria-pressed=true]{background:#fffaf5;border-color:rgb(232 119 34/.55);box-shadow:0 0 8px rgb(232 119 34/.28)}
+.tog[aria-pressed=true] svg{stroke:var(--accent);opacity:1}
+.tog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:420px){.bar{gap:5px}.tog{width:34px;height:34px}}
 
 .card{position:fixed;z-index:2;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 8px 24px rgb(34 37 78/.08);display:grid;grid-template-columns:44px 1fr;gap:4px 14px;text-align:left;animation:up .2s ease-out}
 .card .ic{grid-row:span 2;width:44px;height:44px;border-radius:14px;background:var(--tint);display:grid;place-items:center}
@@ -60,10 +54,7 @@ svg.i{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 </head>
 <body>
 <div id="map"></div>
-<button class="fab" id="fab" aria-label="Filter categories" aria-expanded="false">
-  <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
-</button>
-<div class="panel" id="panel" hidden></div>
+<div class="bar" id="bar" role="toolbar" aria-label="Show or hide categories"></div>
 <div class="card" id="card" role="button" tabindex="0" hidden></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -109,8 +100,7 @@ map.on("load", () => {
   for (const [id, [prop, color]] of Object.entries(paint)) if (map.getLayer(id)) map.setPaintProperty(id, prop, color);
 });
 
-const fab = document.getElementById("fab");
-const panel = document.getElementById("panel");
+const bar = document.getElementById("bar");
 const card = document.getElementById("card");
 const hidden = new Set();
 let markers = [], selected = null;
@@ -147,46 +137,43 @@ card.addEventListener("click", (e) => {
 function applyFilter() {
   for (const m of markers) m.el.style.display = hidden.has(m.props.category) ? "none" : "";
   if (selected && hidden.has(selected.props.category)) select(null);
-  fab.classList.toggle("dot", hidden.size > 0);
 }
 
-function buildPanel(cats) {
-  panel.innerHTML = "";
+// One small box per category. Glowing orange = shown; white/grey = hidden. All start shown.
+function buildBar(cats) {
+  bar.innerHTML = "";
   for (const c of cats) {
     const b = document.createElement("button");
-    b.className = "cat";
+    b.className = "tog";
     b.setAttribute("aria-pressed", "true");
-    b.innerHTML = `${svg(c)}<span></span><i></i>`;
-    b.querySelector("span").textContent = NAMES[c] || c;
-    b.onclick = () => {
+    b.setAttribute("aria-label", NAMES[c] || c);
+    b.title = NAMES[c] || c;
+    b.innerHTML = svg(c);
+    b.onclick = (e) => {
+      e.stopPropagation();
       hidden.has(c) ? hidden.delete(c) : hidden.add(c);
       b.setAttribute("aria-pressed", String(!hidden.has(c)));
       applyFilter();
     };
-    panel.append(b);
+    bar.append(b);
   }
 }
 
-fab.onclick = (e) => {
-  e.stopPropagation();
-  panel.hidden = !panel.hidden;
-  fab.setAttribute("aria-expanded", String(!panel.hidden));
-};
-map.on("click", () => { panel.hidden = true; select(null); });
+map.on("click", () => select(null));
 
 fetch("projects.geojson", { cache: "no-cache" })
   .then((r) => r.json())
   .then((data) => {
     const order = Object.keys(NAMES);
     const cats = [...new Set(data.features.map((f) => f.properties.category))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    buildPanel(cats);
+    buildBar(cats);
     for (const f of data.features) {
       const el = document.createElement("button");
       el.className = f.properties.category === "early" ? "pin early" : "pin";
       el.setAttribute("aria-label", f.properties.title);
       el.innerHTML = svg(f.properties.category);
       const m = { el, props: f.properties };
-      el.addEventListener("click", (e) => { e.stopPropagation(); panel.hidden = true; select(m); });
+      el.addEventListener("click", (e) => { e.stopPropagation(); select(m); });
       m.marker = new maplibregl.Marker({ element: el }).setLngLat(f.geometry.coordinates).addTo(map);
       el.setAttribute("aria-label", f.properties.title);
       markers.push(m);
