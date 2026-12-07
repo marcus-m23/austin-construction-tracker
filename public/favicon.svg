@@ -1,15 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#fff"/>
-  <g fill="none" stroke="#22254e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <!-- handle and hinge -->
-    <path d="M32 5v6"/>
-    <circle cx="32" cy="15" r="4"/>
-    <!-- legs: needle point on the left, pencil tip on the right -->
-    <path d="M29.6 18.4 15 55"/>
-    <path d="M34.4 18.4 49 55"/>
-    <!-- adjusting arc, the crossbar of the A -->
-    <path d="M21 40q11-5 22 0"/>
-  </g>
-  <path d="M49 55l-1.2 4.5" stroke="#22254e" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M15 55l-.9 4.5" stroke="#22254e" stroke-width="1.6" stroke-linecap="round"/>
+  <path fill="#22254e" transform="translate(11.99 52.00) scale(0.02685 -0.02685)" d="M50 0 570 1490H909L1441 0H1148L1022 369H464L342 0ZM948 584 883 774Q844 894 802 1046Q772 1154 737 1283Q704 1152 675 1043Q634 890 598 774L535 584Z"/>
 </svg>
