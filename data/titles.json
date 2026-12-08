@@ -49,7 +49,6 @@
  "2023-051040 BP": "Parking garage",
  "SP-2023-0437C": "Residential building",
  "SPC-2025-0008A": "Cocktail lounge",
- "SP-2026-0347A": "Planned development",
  "SP-2021-0253C(XT)": "Planned development",
  "SPC-2024-0073C": "Planned development",
  "SP-2018-0528C(XT2)": "Planned development",
@@ -61,7 +60,6 @@
  "SP-2025-0160C": "Planned development",
  "SP-2022-0254C.F2": "Planned development",
  "2026-149373 BP": "Apartments demolished",
- "2026-136697 BP": "Apartments demolished",
  "2026-133381 BP": "Apartment complex and garage demolished",
  "2026-118535 BP": "Office buildings demolished",
  "2026-115811 BP": "Seton medical building demolished",
@@ -80,5 +78,7 @@
  "2025-010842 BP": "Church demolished",
  "2014-002422 BP": "Commercial building demolished",
  "2024-158565 BP": "Brick building demolished",
- "2024-161015 BP": "Restaurant demolished"
+ "2024-161015 BP": "Restaurant demolished",
+ "SPC-2026-0347A": "Planned development",
+ "2026-136701 BP": "Cleared lot"
 }
