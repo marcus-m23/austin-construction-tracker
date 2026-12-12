@@ -62,7 +62,6 @@
  "2026-133381 BP": "Apartment complex and garage demolished",
  "2026-118535 BP": "Office buildings demolished",
  "2026-115811 BP": "Seton medical building demolished",
- "2026-113987 BP": "Office and medical buildings demolished",
  "2026-103102 BP": "Assisted living facility demolished",
  "2026-096941 BP": "Warehouse and shops demolished",
  "2026-093161 BP": "Two buildings demolished",
@@ -75,9 +74,10 @@
  "2025-085652 BP": "Commercial building demolished",
  "2025-010842 BP": "Church demolished",
  "2014-002422 BP": "Commercial building demolished",
- "2024-158565 BP": "Brick building demolished",
  "SPC-2026-0347A": "Planned development",
  "2026-136697 BP": "Cleared lot",
  "2022-038343 BP": "5-story parish educational building work to…",
- "2026-067319 BP": "Cleared lot"
+ "2026-067319 BP": "Cleared lot",
+ "2026-113995 BP": "Cleared lot",
+ "2025-055506 BP": "Cleared lot"
 }
